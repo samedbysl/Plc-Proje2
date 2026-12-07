@@ -1,0 +1,16 @@
+Plaintext 
+[RULES] 
+# Format: RULE_NAME | PREFIX_EXPRESSION 
+SCHOLARSHIP | AND ( >= gpa 3.50 ) ( >= credits 60 ) 
+HONOR_ROLL  | OR ( >= gpa 3.80 ) ( AND ( >= gpa 3.40 ) ( == community_service 1 ) ) 
+BONUS_PASS  | >= ( + ( * midterm 0.4 ) ( * final 0.6 ) ) 70.0 
+SAFE_RATIO  | > ( / total_points completed_tasks ) 15.0 
+[RECORDS] 
+# Format: RECORD_ID | key=value, key=value, ... 
+STU-01 | gpa=3.65, credits=72, community_service=0, midterm=80, final=85, 
+total_points=90, completed_tasks=5 
+STU-02 | gpa=3.45, credits=45, community_service=1, midterm=60, final=65, 
+total_points=40, completed_tasks=4 
+STU-03 | gpa=3.90, credits=80, community_service=0, midterm=90, final=92, 
+total_points=100, completed_tasks=0 
+STU-04 | gpa=3.20, credits=50 
