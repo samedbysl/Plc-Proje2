@@ -1,0 +1,12 @@
+[RULES]
+# A variable missing from a skipped branch must never be looked up.
+ACCESS | OR staff ( AND active ( NOT suspended ) ) | GRANT_ACCESS
+# A zero divisor is safe only when the left guard is false.
+AVERAGE_OK | AND ( != count 0 ) ( >= ( / total count ) 10 )
+# ((price - discount) * units + shipping) <= budget
+WITHIN_BUDGET | <= ( + ( * ( - price discount ) units ) shipping ) budget
+
+[RECORDS]
+STAFF | staff=true, count=0, price=12, discount=2, units=3, shipping=4, budget=34
+MEMBER | staff=false, active=true, suspended=false, count=2, total=17, price=12, discount=1, units=3, shipping=4, budget=34
+INACTIVE | staff=false, active=false, count=2, total=20, price=12, discount=2, units=1, shipping=0, budget=10

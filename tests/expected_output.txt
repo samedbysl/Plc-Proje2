@@ -1,0 +1,37 @@
+=== OBJECT-ORIENTED RULE EVALUATION ENGINE ===
+
+Loaded 4 Rules:
+- SCHOLARSHIP : ((gpa >= 3.5) AND (credits >= 60))
+- HONOR_ROLL : ((gpa >= 3.8) OR ((gpa >= 3.4) AND (community_service == 1)))
+- BONUS_PASS : (((midterm * 0.4) + (final * 0.6)) >= 70.0)
+- SAFE_RATIO : ((total_points / completed_tasks) > 15.0)
+
+--- EVALUATING RECORDS ---
+
+[RECORD STU-01]
+SCHOLARSHIP -> TRUE
+HONOR_ROLL -> FALSE
+BONUS_PASS -> TRUE (Computed: 83.00)
+SAFE_RATIO -> TRUE (Computed: 18.00)
+
+[RECORD STU-02]
+SCHOLARSHIP -> FALSE
+HONOR_ROLL -> TRUE
+BONUS_PASS -> FALSE (Computed: 63.00)
+SAFE_RATIO -> FALSE (Computed: 10.00)
+
+[RECORD STU-03]
+SCHOLARSHIP -> TRUE
+HONOR_ROLL -> TRUE
+BONUS_PASS -> TRUE (Computed: 91.20)
+SAFE_RATIO -> ERROR: Division by zero in expression ((total_points / completed_tasks) > 15.0)
+
+[RECORD STU-04]
+SCHOLARSHIP -> FALSE
+HONOR_ROLL -> FALSE
+BONUS_PASS -> ERROR: Undefined variable 'midterm'
+SAFE_RATIO -> ERROR: Undefined variable 'total_points'
+
+=== SUMMARY ===
+Records Evaluated : 4
+Total Rule Checks : 16 (Passed: 7, Failed: 6, Errors: 3)

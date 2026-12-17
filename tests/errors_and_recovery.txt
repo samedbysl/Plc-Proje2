@@ -1,0 +1,15 @@
+[RULES]
+QUOTIENT | > ( / total count ) 4
+DYNAMIC_BOOL | AND flag TRUE
+BAD_STATIC | AND 1 TRUE
+BAD_ADD | > ( + TRUE 1 ) 0
+BAD_GROUP | NOT ( < x 3
+TRAILING | TRUE FALSE
+ALWAYS | TRUE
+[RECORDS]
+ZERO | total=8, count=0, flag=false
+BAD_BINDING | total=8, broken
+MISSING | count=3, flag=true
+DUPLICATE | x=1, x=2
+WRONG_TYPE | total=true, count=2, flag=42
+RECOVERED | total=12, count=2, flag=true
