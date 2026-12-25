@@ -3,9 +3,9 @@
 import re
 from collections import deque
 
-from context import EngineError, Value, check_name, number
+from context import EngineError, check_name, number
 from expressions import (
-    AddExpr, AndExpr, BoolLiteral, CompareExpr, DivExpr, Expr, MulExpr,
+    AddExpr, AndExpr, BoolLiteral, CompareExpr, DivExpr, MulExpr,
     NotExpr, NumberLiteral, OrExpr, SubExpr, VariableExpr,
 )
 
@@ -14,7 +14,7 @@ _NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?
 _MAX_DEPTH = 80
 
 
-def literal(token: str) -> Value | None:
+def literal(token):
     upper = token.upper()
     if upper in ("TRUE", "FALSE"):
         return upper == "TRUE"
@@ -24,14 +24,14 @@ def literal(token: str) -> Value | None:
         return number(float(token), "Numeric literal")
     try:
         return int(token)
-    except ValueError as error:
-        raise EngineError("Integer literal exceeds the supported size") from error
+    except ValueError:
+        raise EngineError("Integer literal exceeds the supported size")
 
 
-def parse_expression(source: str) -> Expr:
+def parse_expression(source):
     tokens = deque(re.findall(r"[()]|[^\s()]+", source))
 
-    def read(depth: int) -> Expr:
+    def read(depth):
         if depth > _MAX_DEPTH:
             raise EngineError(f"Expression nesting exceeds {_MAX_DEPTH}")
         if not tokens:

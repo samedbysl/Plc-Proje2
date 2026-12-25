@@ -1,31 +1,27 @@
 """A named decision and the label it emits when its condition holds."""
 
-from dataclasses import dataclass
-
-from context import Context, DivisionByZero, EngineError, Number, boolean
-from expressions import Expr, require_child
+from context import DivisionByZero, EngineError, boolean
+from expressions import require_child
 
 
-@dataclass(frozen=True)
 class Decision:
-    passed: bool
-    computed: Number | None
-    action: str | None
+    def __init__(self, passed, computed, action):
+        self.passed = passed
+        self.computed = computed
+        self.action = action
 
 
-@dataclass(frozen=True)
 class Rule:
-    name: str
-    expression: Expr
-    action: str
+    def __init__(self, name, expression, action):
+        require_child(expression, "boolean", f"Rule '{name}'")
+        self.name = name
+        self.expression = expression
+        self.action = action
 
-    def __post_init__(self) -> None:
-        require_child(self.expression, "boolean", f"Rule '{self.name}'")
-
-    def evaluate(self, context: Context) -> Decision:
+    def evaluate(self, context):
         try:
             value, computed = self.expression.evaluate_for_rule(context)
         except DivisionByZero as error:
-            raise EngineError(f"{error} in expression {self.expression.to_string()}") from error
+            raise EngineError(f"{error} in expression {self.expression.to_string()}")
         passed = boolean(value, f"Rule '{self.name}'")
         return Decision(passed, computed, self.action if passed else None)

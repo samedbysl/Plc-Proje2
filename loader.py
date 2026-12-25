@@ -1,21 +1,18 @@
 """Read the two input sections and keep line diagnostics alongside valid entries."""
 
-from collections.abc import Iterable, Iterator
-from dataclasses import dataclass, field
-
 from context import Context, EngineError, check_name
 from parser import literal, parse_expression
 from rules import Rule
 
 
-@dataclass
 class InputData:
-    rules: list[Rule] = field(default_factory=list)
-    records: list[tuple[str, Context]] = field(default_factory=list)
-    diagnostics: list[str] = field(default_factory=list)
+    def __init__(self):
+        self.rules = []
+        self.records = []
+        self.diagnostics = []
 
 
-def logical_lines(lines: Iterable[str]) -> Iterator[tuple[int, str]]:
+def logical_lines(lines):
     # The supplied PDF export wraps records after a comma and starts with "Plaintext".
     pending = ""
     start = 0
@@ -46,7 +43,7 @@ def logical_lines(lines: Iterable[str]) -> Iterator[tuple[int, str]]:
         yield start, pending
 
 
-def parse_record(body: str) -> Context:
+def parse_record(body):
     context = Context()
     for pair in body.split(","):
         name, separator, token = pair.partition("=")
@@ -63,11 +60,11 @@ def parse_record(body: str) -> Context:
     return context
 
 
-def load(lines: Iterable[str]) -> InputData:
+def load(lines):
     data = InputData()
     sections = {"[RULES]", "[RECORDS]"}
-    seen_sections: set[str] = set()
-    names: dict[str, set[str]] = {section: set() for section in sections}
+    seen_sections = set()
+    names = {"[RULES]": set(), "[RECORDS]": set()}
     section = ""
     for lineno, line in logical_lines(lines):
         try:

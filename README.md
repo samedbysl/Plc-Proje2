@@ -2,7 +2,18 @@
 
 Bu proje, bir dosyadan okunan kuralları her veri kaydı için değerlendiren nesne yönelimli bir kural motorudur. Her kural bir ifade ağacı olarak temsil edilir. Aynı ağaç, her kaydın kendi değişken değerleriyle yeniden değerlendirilir.
 
-Bu depoda şu anda proje yönergesi ve örnek girdi bulunuyor. Uygulamanın Python ile geliştirilmesi planlanıyor.
+## Çalıştırma
+
+Proje yalnızca Python standart kütüphanesini kullanır. Python 3.14.3 ile test edildi. Proje klasöründe ilk komut örnek girdiyi, sonraki iki komut özel girdileri çalıştırır. Son komut otomatik testleri başlatır.
+
+```bash
+python main.py
+python main.py tests/nested_and_short_circuit.txt
+python main.py tests/errors_and_recovery.txt
+python -m unittest discover -s tests -v
+```
+
+Hata senaryosunda program altı bozuk satırı bildirir, geçerli kayıtları değerlendirir ve çıkış kodu 1 ile tamamlanır.
 
 **Son teslim** · 27 Aralık 2026. [Proje yönergesi](COM2043_Project2.pdf)
 
@@ -20,7 +31,7 @@ STU-01 | gpa=3.65, credits=72
 
 Bu örnekte öğrencinin not ortalaması en az 3.50 ve kredi sayısı en az 60 olduğu için sonuç `SCHOLARSHIP -> TRUE` olur. Eşik değerlerini değiştirmek veya yeni bir kural eklemek için `[RULES]` bölümünü düzenleyebilirsin.
 
-Örnek dosyayı çalıştırmaya hazırlarken PDF’den kopyalanan `Plaintext` satırını kaldır ve `STU-01`, `STU-02` ve `STU-03` kayıtlarının devam satırlarını ilgili kayıt satırlarıyla birleştir.
+Okuyucu ilk satırdaki `Plaintext` ifadesini atlar ve virgülle biten kayıtların devam satırlarını birleştirir. Örnek dosya doğrudan çalışır.
 
 ## Tasarım
 
@@ -41,9 +52,3 @@ Composite tasarımında bir işlemin alt ifadeleri de `Expr` nesneleridir. Bir d
 ## Beklenen çıktı
 
 Program, yüklenen kuralları infix biçiminde gösterir. Ardından her kayıt için kural sonuçlarını `TRUE`, `FALSE` veya `ERROR` olarak yazdırır. Yönergedeki dört kayıt ve dört kural için 16 değerlendirme beklenir. Özet **7 TRUE, 6 FALSE ve 3 ERROR** sonucudur. Örneğin `STU-03` kaydında `completed_tasks=0` olduğu için `SAFE_RATIO` sıfıra bölme hatası verir.
-
-## Teslim edilecekler
-
-- **Kaynak kodu ve README.** İfade sınıfları, `Context`, dosya okuyucu ve ana program ayrı modüllerde olacak. Uygulama hazır olduğunda çalıştırma komutu README’ye eklenecek.
-- **Test dosyaları.** Yönergede verilen `input.txt` ve en az iki ek girdi dosyası. Testler iç içe ifadeleri, kısa devreyi, tür uyuşmazlıklarını ve çalışma zamanı hatalarını kapsayacak.
-- **Tasarım raporu.** 3–4 sayfalık PDF. UML sınıf diyagramını, Composite tasarımını ve polimorfizmi, kısa devreyi, hata yönetimini ve iş bölümünü açıklayacak.

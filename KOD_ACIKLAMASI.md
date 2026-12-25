@@ -22,7 +22,7 @@ BONUS_PASS | >= ( + ( * midterm 0.4 ) ( * final 0.6 ) ) 70.0
 
 | Kod | Görevi ve gerekçesi |
 | --- | --- |
-| `Number = int \| float`, `Value = Number \| bool` | Fonksiyonların kabul ettiği değerleri anlatan tür takma adlarıdır. Python bu açıklamalara bakarak çalışırken tür kontrolü yapmaz. Bu yüzden ayrıca kontrol fonksiyonları vardır. |
+| `number` ve `boolean` | Her işlem, hesapladığı değerleri bu fonksiyonlarla çalışma anında denetler. Örneğin toplama işlemi `True` değerini sayı olarak kabul etmez. |
 | `Kind` | Doğrulamada kullanılan iki tür adını belirtir. `validate()` tarafından dönen `None`, değişkenin türünün henüz bilinmediğini anlatır. |
 | `EngineError`, `DivisionByZero` | Beklenen girdi ve değerlendirme hatalarını temsil eder. İkincisi birinciden türediği için genel hata yakalayıcısı ikisini de yakalayabilir. |
 | `check_name(name)` | Adın tamamını düzenli ifadeyle sınar. İlk karakter harf veya alt çizgi olabilir. Sonraki karakterlerde rakam da olabilir. Ayrılmış operatör ve boolean adlarını engeller. |
@@ -46,7 +46,7 @@ BONUS_PASS | >= ( + ( * midterm 0.4 ) ( * final 0.6 ) ) 70.0
 
 **İki çocuklu düğümler.** `BinaryExpr` sınıfında `left` ve `right` birer `Expr` nesnesidir. `to_string` iki çocuğun metni arasına operatörü koyup parantez ekler. `validate`, her iki çocuk için `require_child` çağırır. Bu yardımcı önce çocuğun bir ifade olduğunu, sonra bilinen türünün beklenen türle uyuştuğunu kontrol eder. `operand_kind`, `result_kind` ve sabit operatör sembolleri sınıflar arasında paylaşılan işlem tanımlarıdır. Bir karşılaştırma düğümünün sembolü kendi nesnesinde tutulur.
 
-**Dört işlem.** `ArithmeticExpr.evaluate` sol ve sağ çocuğu sırayla değerlendirir, iki değeri sayı olarak kontrol eder ve `self.calculate(left, right)` çağırır. Yürütülen `calculate`, nesnenin sınıfına bağlıdır. `AddExpr` için `operator.add`, `SubExpr` için `operator.sub`, `MulExpr` için `operator.mul` kullanılır. `staticmethod` sayesinde bu fonksiyonlara fazladan bir `self` gönderilmez. `DivExpr.calculate` paydayı kontrol eder, sıfırsa `DivisionByZero` üretir, diğer durumda Python'un gerçek bölme işlemini yapar. Taşan veya sonsuza giden ondalık sonuçlar hata olarak bildirilir.
+**Dört işlem.** `ArithmeticExpr.evaluate` sol ve sağ çocuğu sırayla değerlendirir, iki değeri sayı olarak kontrol eder ve `self.calculate(left, right)` çağırır. Yürütülen `calculate`, nesnenin sınıfına bağlıdır. Her alt sınıf aynı metodu kendi işlemiyle tanımlar. Örneğin `AddExpr.calculate` içinde `return left + right`, `MulExpr.calculate` içinde `return left * right` çalışır. `DivExpr.calculate` paydayı kontrol eder, sıfırsa `DivisionByZero` üretir, diğer durumda Python'un gerçek bölme işlemini yapar. Taşan veya sonsuza giden ondalık sonuçlar hata olarak bildirilir.
 
 **Karşılaştırma.** `CompareExpr.operators` tablosu altı sembolü Python işlem fonksiyonlarıyla eşleştirir. Örneğin `">="` için `operator.ge` seçilir. `validate` sembolü denetleyip `super().validate()` ile ortak çocuk kontrollerini çalıştırır. `evaluate_for_rule` önce sol ve sağ sayıyı bulur, ardından `(karar, sol_sayı)` döndürür. `evaluate` çağrısında yalnız karar alınır. Böylece dıştaki bir karşılaştırma `Computed` değerini gösterebilir ve çocuklar ikinci kez değerlendirilmez. Diğer düğümlerin temel sınıftan aldığı `evaluate_for_rule` ise `(değer, None)` döndürür.
 
@@ -65,7 +65,7 @@ Kendi örneklerimizdeki `AND (!= count 0) (>= (/ total count) 10)` ifadesinde `c
 
 ## 5. loader.py — Bölümler ve hata sonrası devam
 
-`InputData` üç liste taşır: kurallar, `(kayıt_kimliği, Context)` çiftleri ve girdi tanıları. `field(default_factory=list)` her yüklemede yeni bir liste oluşturur.
+`InputData.__init__` her yüklemede kurallar, kayıtlar ve hata mesajları için üç yeni liste oluşturur. Her kayıt, kimliğini ve kendi `Context` nesnesini birlikte taşır.
 
 1. `logical_lines` satırları 1'den numaralandırır, açıklamaları ve boşlukları ayıklar. İlk içerik satırı `Plaintext` ise geçer. Bu ayrıntı repodaki örnek dosyayı doğrudan kullanmayı sağlar.
 2. `[RECORDS]` altında virgülle biten bir satırı `pending` içinde tutar. Uygun bir bağlama satırı gelirse birleştirir. Yeni kayıt veya bölüm gelirse önce bekleyen girdiyi kendi başlangıç satırıyla iletir. Eksik bir kayıt sonraki geçerli kaydı yutmaz. `yield`, çifti okuyucuya verip fonksiyonu bir sonraki isteğe kadar duraklatır.
@@ -77,7 +77,7 @@ Kendi örneklerimizdeki `AND (!= count 0) (>= (/ total count) 10)` ifadesinde `c
 
 | Kod | Çalışma anı ve etkisi |
 | --- | --- |
-| `Rule.__post_init__` | Dataclass kurucusu alanları atadıktan hemen sonra çalışır. Kökün bilinen türü boolean olmalıdır. Kök bir değişkense tür denetimi kayıt gelince tamamlanır. |
+| `Rule.__init__` | Önce `require_child` ile kökün boolean sonuç üretebildiğini denetler. Kök bir değişkense türü kayıt değerlendirilirken kontrol edilir. Kurucu kural adını, ifadeyi ve etiketi saklar. |
 | `Rule.evaluate(context)` | Kökten karar ve varsa karşılaştırılan sayıyı alır. Sıfıra bölmede hata mesajına kuralın bütün infix ifadesini ekler. Sonuç doğruysa etiketi, yanlışsa `None` değerini `Decision` içine yazar. |
 | `Decision` | `passed` kararın boolean değeridir. `computed` dış karşılaştırmanın sol sayısıdır. `action` etkinleşen etikettir. Bu nesne sayesinde arayüz ile hesaplamanın sorumlulukları ayrılır. |
 | `decimal_text` | Hesaplanan değeri iki ondalık haneyle sunar. Tam sayılara doğrudan `.00` eklenir, böylece büyük tam sayılar gösterim için önce `float` türüne çevrilmez. |
@@ -110,8 +110,8 @@ Kendi örneklerimizdeki `AND (!= count 0) (>= (/ total count) 10)` ifadesinde `c
 - `tests/nested_and_short_circuit.txt` içindeki üç kayıt, kısa devreyi iki yönde ve aritmetik gruplamayı dener. `STAFF` kaydında `active`, `suspended` ve `total` eksiktir. Çalıştırılan dallar bu değerleri istemediği için dokuz kararın tümü hesaplanır.
 - `tests/errors_and_recovery.txt` bozuk kurallar ve kayıtlar içerir. Altı girdi tanısına rağmen üç kural ve dört kayıt kalır. On iki yürütmenin dördü çalışma zamanı hatası verir. Son kaydın üç kuralı da doğrudur.
 - `tests/expected_output.txt` örnek için bağımsız karşılaştırma metnidir. `README.md` komutları ve dosya biçimini verir. `Design_Report.pdf` UML, tasarım gerekçesi, test sonuçları ve doldurulacak iş bölümü alanlarını içerir. `.gitignore` Python'un ürettiği `__pycache__/` klasörünü Git görünümünden ayırır.
-- `self` üzerinde çalışılan nesnedir. `@dataclass` alanlardan kurucu üretir. `frozen=True` bir düğüm kurulduktan sonra alanlarının normal atamayla değiştirilmesini önler. `ClassVar` sınıfa ait ayarın kurucu parametresi yapılmasını engeller.
-- `->` fonksiyonun beklenen dönüş türüdür. `T | None` değer bulunmayabileceğini gösterir. `_` tek başına kullanıldığında ihtiyaç duyulmayan dönüş parçasını tutar. Bir ismin başındaki `_` modül veya sınıf içi kullanımı işaretler.
-- `raise ... from error` kullanıcıya daha anlamlı bir hata verirken ilk istisnayla bağlantıyı saklar. `print(..., file=output)` çıktının hedefini seçtirir. Aynı fonksiyon terminale ve testteki bellek tamponuna yazabilir. `f"{value:.2f}"` iki ondalık haneli görüntü üretir. Karşılaştırma biçimlendirmeden önce yapıldığı için ekrana yuvarlanan değer hesaplama sonucunu değiştirmez.
+- `self` üzerinde çalışılan nesnedir. `BinaryExpr.__init__` iki çocuğu `self.left` ve `self.right` alanlarında saklar. `CompareExpr` bu kurucuyu `super().__init__(left, right)` ile çağırır ve ayrıca karşılaştırma sembolünü kaydeder.
+- `_` tek başına kullanıldığında ihtiyaç duyulmayan dönüş parçasını tutar. Bir ismin başındaki `_` modül veya sınıf içi kullanımı işaretler.
+- `print(..., file=output)` çıktının hedefini seçtirir. Aynı fonksiyon terminale ve testteki bellek tamponuna yazabilir. `f"{value:.2f}"` iki ondalık haneli görüntü üretir. Karşılaştırma biçimlendirmeden önce yapıldığı için ekrana yuvarlanan değer hesaplama sonucunu değiştirmez.
 
 **Hocaya İngilizce olarak kısa anlatım.** “We parse each prefix rule once into an expression tree. Each record supplies its own context. The rule calls the root through the common Expr interface, and each node evaluates its children according to its own operation. AND and OR can skip their right child. A failed evaluation affects only the current rule and record pair.”

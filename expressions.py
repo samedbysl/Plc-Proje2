@@ -2,32 +2,30 @@
 
 import operator
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
-from typing import ClassVar
 
-from context import Context, DivisionByZero, EngineError, Kind, Number, Value
+from context import DivisionByZero, EngineError
 from context import boolean, check_name, number
 
 
 class Expr(ABC):
     @abstractmethod
-    def evaluate(self, context: Context) -> Value:
+    def evaluate(self, context):
         """Evaluate this node for one record."""
 
     @abstractmethod
-    def validate(self) -> Kind | None:
+    def validate(self):
         """Check the tree and return its known type, or None for a variable."""
 
     @abstractmethod
-    def to_string(self) -> str:
+    def to_string(self):
         """Render this node in infix notation."""
 
-    def evaluate_for_rule(self, context: Context) -> tuple[Value, Number | None]:
+    def evaluate_for_rule(self, context):
         """A root comparison can also report the quantity it compared."""
         return self.evaluate(context), None
 
 
-def require_child(child: Expr, expected: Kind, where: str) -> None:
+def require_child(child, expected, where):
     if not isinstance(child, Expr):
         raise EngineError(f"{where} requires an expression child")
     actual = child.validate()
@@ -35,130 +33,133 @@ def require_child(child: Expr, expected: Kind, where: str) -> None:
         raise EngineError(f"{where} requires a {expected}, got {actual}")
 
 
-@dataclass(frozen=True)
 class NumberLiteral(Expr):
-    value: Number
+    def __init__(self, value):
+        self.value = value
 
-    def evaluate(self, context: Context) -> Number:
+    def evaluate(self, context):
         return number(self.value, "Number literal")
 
-    def validate(self) -> Kind:
+    def validate(self):
         number(self.value, "Number literal")
         return "number"
 
-    def to_string(self) -> str:
+    def to_string(self):
         return str(self.value)
 
 
-@dataclass(frozen=True)
 class BoolLiteral(Expr):
-    value: bool
+    def __init__(self, value):
+        self.value = value
 
-    def evaluate(self, context: Context) -> bool:
+    def evaluate(self, context):
         return boolean(self.value, "Boolean literal")
 
-    def validate(self) -> Kind:
+    def validate(self):
         boolean(self.value, "Boolean literal")
         return "boolean"
 
-    def to_string(self) -> str:
+    def to_string(self):
         return "TRUE" if self.value else "FALSE"
 
 
-@dataclass(frozen=True)
 class VariableExpr(Expr):
-    name: str
+    def __init__(self, name):
+        self.name = name
 
-    def evaluate(self, context: Context) -> Value:
+    def evaluate(self, context):
         return context.get(self.name)
 
-    def validate(self) -> None:
+    def validate(self):
         check_name(self.name)
 
-    def to_string(self) -> str:
+    def to_string(self):
         return self.name
 
 
-@dataclass(frozen=True)
 class BinaryExpr(Expr):
-    left: Expr
-    right: Expr
-    symbol: ClassVar[str]
-    operand_kind: ClassVar[Kind]
-    result_kind: ClassVar[Kind]
+    def __init__(self, left, right):
+        self.left = left
+        self.right = right
 
-    def validate(self) -> Kind:
+    def validate(self):
         require_child(self.left, self.operand_kind, self.symbol)
         require_child(self.right, self.operand_kind, self.symbol)
         return self.result_kind
 
-    def to_string(self) -> str:
+    def to_string(self):
         return f"({self.left.to_string()} {self.symbol} {self.right.to_string()})"
 
 
 class ArithmeticExpr(BinaryExpr):
     operand_kind = result_kind = "number"
 
-    @staticmethod
     @abstractmethod
-    def calculate(left: Number, right: Number) -> Number:
+    def calculate(self, left, right):
         """Apply one arithmetic operator to checked operands."""
 
-    def evaluate(self, context: Context) -> Number:
+    def evaluate(self, context):
         left = number(self.left.evaluate(context), self.symbol)
         right = number(self.right.evaluate(context), self.symbol)
         try:
             return number(self.calculate(left, right), self.symbol)
-        except OverflowError as error:
-            raise EngineError(f"Numeric overflow in {self.symbol}") from error
+        except OverflowError:
+            raise EngineError(f"Numeric overflow in {self.symbol}")
 
 
 class AddExpr(ArithmeticExpr):
     symbol = "+"
-    calculate = staticmethod(operator.add)
+
+    def calculate(self, left, right):
+        return left + right
 
 
 class SubExpr(ArithmeticExpr):
     symbol = "-"
-    calculate = staticmethod(operator.sub)
+
+    def calculate(self, left, right):
+        return left - right
 
 
 class MulExpr(ArithmeticExpr):
     symbol = "*"
-    calculate = staticmethod(operator.mul)
+
+    def calculate(self, left, right):
+        return left * right
 
 
 class DivExpr(ArithmeticExpr):
     symbol = "/"
 
-    @staticmethod
-    def calculate(left: Number, right: Number) -> Number:
+    def calculate(self, left, right):
         if right == 0:
             raise DivisionByZero("Division by zero")
         return left / right
 
 
-@dataclass(frozen=True)
 class CompareExpr(BinaryExpr):
-    symbol: str
     operand_kind = "number"
     result_kind = "boolean"
-    operators: ClassVar = {
+    operators = {
         "==": operator.eq, "!=": operator.ne, "<": operator.lt,
         "<=": operator.le, ">": operator.gt, ">=": operator.ge,
     }
 
-    def validate(self) -> Kind:
+    def __init__(self, left, right, symbol):
+        super().__init__(left, right)
+        self.symbol = symbol
+
+    def validate(self):
         if self.symbol not in self.operators:
             raise EngineError(f"Unknown comparison '{self.symbol}'")
         return super().validate()
 
-    def evaluate_for_rule(self, context: Context) -> tuple[bool, Number]:
+    def evaluate_for_rule(self, context):
         left = number(self.left.evaluate(context), self.symbol)
         right = number(self.right.evaluate(context), self.symbol)
         return self.operators[self.symbol](left, right), left
 
-    def evaluate(self, context: Context) -> bool:
+    def evaluate(self, context):
         result, _ = self.evaluate_for_rule(context)
         return result
 
@@ -167,7 +168,7 @@ class AndExpr(BinaryExpr):
     symbol = "AND"
     operand_kind = result_kind = "boolean"
 
-    def evaluate(self, context: Context) -> bool:
+    def evaluate(self, context):
         return boolean(self.left.evaluate(context), self.symbol) and boolean(
             self.right.evaluate(context), self.symbol
         )
@@ -177,22 +178,22 @@ class OrExpr(BinaryExpr):
     symbol = "OR"
     operand_kind = result_kind = "boolean"
 
-    def evaluate(self, context: Context) -> bool:
+    def evaluate(self, context):
         return boolean(self.left.evaluate(context), self.symbol) or boolean(
             self.right.evaluate(context), self.symbol
         )
 
 
-@dataclass(frozen=True)
 class NotExpr(Expr):
-    child: Expr
+    def __init__(self, child):
+        self.child = child
 
-    def validate(self) -> Kind:
+    def validate(self):
         require_child(self.child, "boolean", "NOT")
         return "boolean"
 
-    def evaluate(self, context: Context) -> bool:
+    def evaluate(self, context):
         return not boolean(self.child.evaluate(context), "NOT")
 
-    def to_string(self) -> str:
+    def to_string(self):
         return f"(NOT {self.child.to_string()})"

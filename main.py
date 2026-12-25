@@ -3,23 +3,22 @@
 import argparse
 import sys
 from pathlib import Path
-from typing import TextIO
 
-from context import EngineError, Number
-from loader import InputData, load
+from context import EngineError
+from loader import load
 
 
-def decimal_text(value: Number) -> str:
+def decimal_text(value):
     # Formatting an integer as a float can lose precision or overflow.
     if type(value) is int:
         try:
             return f"{value}.00"
-        except ValueError as error:
-            raise EngineError("Computed integer exceeds the printable size") from error
+        except ValueError:
+            raise EngineError("Computed integer exceeds the printable size")
     return f"{value:.2f}"
 
 
-def run(data: InputData, output: TextIO) -> None:
+def run(data, output):
     print("=== OBJECT-ORIENTED RULE EVALUATION ENGINE ===", file=output)
     print(f"\nLoaded {len(data.rules)} Rules:", file=output)
     for rule in data.rules:
@@ -56,7 +55,7 @@ def run(data: InputData, output: TextIO) -> None:
           f"(Passed: {passed}, Failed: {failed}, Errors: {errors})", file=output)
 
 
-def main() -> int:
+def main():
     cli = argparse.ArgumentParser(description="Evaluate prefix rules for each input record.")
     cli.add_argument("input", nargs="?", type=Path, default=Path(__file__).with_name("input.txt"),
                      help="path to an input file (default: bundled input.txt)")
