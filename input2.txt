@@ -1,17 +1,17 @@
 Plaintext
 [RULES]
 # Format: RULE_NAME | PREFIX_EXPRESSION
-FREE_SHIPPING | OR ( == premium 1 ) ( >= ( - subtotal discount ) 500 )
-BULK_ORDER | >= items 10
-EXPRESS_READY | AND paid ( NOT backorder )
-HIGH_VALUE | > ( + ( - subtotal discount ) shipping ) 1000
+ON_TRACK | AND ( > minutes 0 ) ( >= ( / distance minutes ) 50 )
+DEPLOY_READY | AND ( >= battery 40 ) ( == fault 0 )
+WITHIN_LOAD_LIMIT | <= ( + cargo equipment ) 20
+AVERAGE_SPEED_OK | <= ( / distance minutes ) 55
 [RECORDS]
 # Format: RECORD_ID | key=value, key=value, ...
-ORD-01 | subtotal=550, discount=50, shipping=0, items=10,
-premium=0, paid=true, backorder=false
-ORD-02 | subtotal=350, discount=20, shipping=0, items=2,
-premium=1, paid=true, backorder=1
-ORD-03 | subtotal=1350, discount=150, shipping=0, items=12,
-premium=0, paid=true, backorder=false
-ORD-04 | subtotal=480, discount=0, shipping=35, items=3,
-premium=0, paid=false, backorder=1
+BOT-01 | battery=85, fault=0, cargo=15, equipment=5,
+distance=600, minutes=12
+BOT-02 | battery=20, fault=1, cargo=19, equipment=4,
+distance=180, minutes=6
+BOT-03 | battery=40, fault=0, cargo=8, equipment=3,
+distance=0, minutes=0
+BOT-04 | battery=25, fault=0, cargo=12, equipment=true,
+distance=450, minutes=8

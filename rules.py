@@ -1,15 +1,11 @@
-"""A named decision and the label it emits when its condition holds."""
-
 from context import DivisionByZero, EngineError, boolean
 from expressions import require_child
-
 
 class Decision:
     def __init__(self, passed, computed, action):
         self.passed = passed
         self.computed = computed
         self.action = action
-
 
 class Rule:
     def __init__(self, name, expression, action):

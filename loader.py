@@ -1,9 +1,6 @@
-"""Read the two input sections and keep line diagnostics alongside valid entries."""
-
 from context import Context, EngineError, check_name
 from parser import literal, parse_expression
 from rules import Rule
-
 
 class InputData:
     def __init__(self):
@@ -11,9 +8,7 @@ class InputData:
         self.records = []
         self.diagnostics = []
 
-
 def logical_lines(lines):
-    # The supplied PDF export wraps records after a comma and starts with "Plaintext".
     pending = ""
     start = 0
     in_records = False
@@ -42,7 +37,6 @@ def logical_lines(lines):
     if pending:
         yield start, pending
 
-
 def parse_record(body):
     context = Context()
     for pair in body.split(","):
@@ -58,7 +52,6 @@ def parse_record(body):
             raise EngineError(f"Invalid value '{token}' for '{name}'")
         context.set(name, value)
     return context
-
 
 def load(lines):
     data = InputData()

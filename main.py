@@ -1,22 +1,16 @@
-"""Command-line entry point for the COM2043 rule engine."""
-
 import argparse
 import sys
 from pathlib import Path
-
 from context import EngineError
 from loader import load
 
-
 def decimal_text(value):
-    # Formatting an integer as a float can lose precision or overflow.
     if type(value) is int:
         try:
             return f"{value}.00"
         except ValueError:
             raise EngineError("Computed integer exceeds the printable size")
     return f"{value:.2f}"
-
 
 def run(data, output):
     print("=== OBJECT-ORIENTED RULE EVALUATION ENGINE ===", file=output)
@@ -54,7 +48,6 @@ def run(data, output):
     print(f"Total Rule Checks : {passed + failed + errors} "
           f"(Passed: {passed}, Failed: {failed}, Errors: {errors})", file=output)
 
-
 def main():
     cli = argparse.ArgumentParser(description="Evaluate prefix rules for each input record.")
     cli.add_argument("input", nargs="?", type=Path, default=Path(__file__).with_name("input.txt"),
@@ -68,7 +61,6 @@ def main():
         return 2
     run(data, sys.stdout)
     return 1 if data.diagnostics else 0
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

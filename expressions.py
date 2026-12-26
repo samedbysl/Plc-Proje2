@@ -1,29 +1,23 @@
-"""The expression tree. Only the parser needs to choose a concrete node class."""
-
 import operator
 from abc import ABC, abstractmethod
-
 from context import DivisionByZero, EngineError
 from context import boolean, check_name, number
-
 
 class Expr(ABC):
     @abstractmethod
     def evaluate(self, context):
-        """Evaluate this node for one record."""
+        pass
 
     @abstractmethod
     def validate(self):
-        """Check the tree and return its known type, or None for a variable."""
+        pass
 
     @abstractmethod
     def to_string(self):
-        """Render this node in infix notation."""
+        pass
 
     def evaluate_for_rule(self, context):
-        """A root comparison can also report the quantity it compared."""
         return self.evaluate(context), None
-
 
 def require_child(child, expected, where):
     if not isinstance(child, Expr):
@@ -31,7 +25,6 @@ def require_child(child, expected, where):
     actual = child.validate()
     if actual is not None and actual != expected:
         raise EngineError(f"{where} requires a {expected}, got {actual}")
-
 
 class NumberLiteral(Expr):
     def __init__(self, value):
@@ -47,7 +40,6 @@ class NumberLiteral(Expr):
     def to_string(self):
         return str(self.value)
 
-
 class BoolLiteral(Expr):
     def __init__(self, value):
         self.value = value
@@ -62,7 +54,6 @@ class BoolLiteral(Expr):
     def to_string(self):
         return "TRUE" if self.value else "FALSE"
 
-
 class VariableExpr(Expr):
     def __init__(self, name):
         self.name = name
@@ -75,7 +66,6 @@ class VariableExpr(Expr):
 
     def to_string(self):
         return self.name
-
 
 class BinaryExpr(Expr):
     def __init__(self, left, right):
@@ -90,13 +80,12 @@ class BinaryExpr(Expr):
     def to_string(self):
         return f"({self.left.to_string()} {self.symbol} {self.right.to_string()})"
 
-
 class ArithmeticExpr(BinaryExpr):
     operand_kind = result_kind = "number"
 
     @abstractmethod
     def calculate(self, left, right):
-        """Apply one arithmetic operator to checked operands."""
+        pass
 
     def evaluate(self, context):
         left = number(self.left.evaluate(context), self.symbol)
@@ -106,13 +95,11 @@ class ArithmeticExpr(BinaryExpr):
         except OverflowError:
             raise EngineError(f"Numeric overflow in {self.symbol}")
 
-
 class AddExpr(ArithmeticExpr):
     symbol = "+"
 
     def calculate(self, left, right):
         return left + right
-
 
 class SubExpr(ArithmeticExpr):
     symbol = "-"
@@ -120,13 +107,11 @@ class SubExpr(ArithmeticExpr):
     def calculate(self, left, right):
         return left - right
 
-
 class MulExpr(ArithmeticExpr):
     symbol = "*"
 
     def calculate(self, left, right):
         return left * right
-
 
 class DivExpr(ArithmeticExpr):
     symbol = "/"
@@ -135,7 +120,6 @@ class DivExpr(ArithmeticExpr):
         if right == 0:
             raise DivisionByZero("Division by zero")
         return left / right
-
 
 class CompareExpr(BinaryExpr):
     operand_kind = "number"
@@ -163,7 +147,6 @@ class CompareExpr(BinaryExpr):
         result, _ = self.evaluate_for_rule(context)
         return result
 
-
 class AndExpr(BinaryExpr):
     symbol = "AND"
     operand_kind = result_kind = "boolean"
@@ -173,7 +156,6 @@ class AndExpr(BinaryExpr):
             self.right.evaluate(context), self.symbol
         )
 
-
 class OrExpr(BinaryExpr):
     symbol = "OR"
     operand_kind = result_kind = "boolean"
@@ -182,7 +164,6 @@ class OrExpr(BinaryExpr):
         return boolean(self.left.evaluate(context), self.symbol) or boolean(
             self.right.evaluate(context), self.symbol
         )
-
 
 class NotExpr(Expr):
     def __init__(self, child):

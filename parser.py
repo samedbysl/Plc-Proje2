@@ -1,5 +1,3 @@
-"""Build an expression tree from prefix text; each operator consumes its own operands."""
-
 import re
 from collections import deque
 
@@ -13,7 +11,6 @@ _BINARY = {"+": AddExpr, "-": SubExpr, "*": MulExpr, "/": DivExpr, "AND": AndExp
 _NUMBER = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?")
 _MAX_DEPTH = 80
 
-
 def literal(token):
     upper = token.upper()
     if upper in ("TRUE", "FALSE"):
@@ -26,7 +23,6 @@ def literal(token):
         return int(token)
     except ValueError:
         raise EngineError("Integer literal exceeds the supported size")
-
 
 def parse_expression(source):
     tokens = deque(re.findall(r"[()]|[^\s()]+", source))
