@@ -1,25 +1,50 @@
-# COM2043 Project 2 — Object-Oriented Expression & Rule Evaluation System
+# COM2043 Project 2 - Object-Oriented Expression & Rule Evaluation System
 
-Bu proje, bir dosyadan okunan kuralları her veri kaydı için değerlendiren nesne yönelimli bir kural motorudur. Her kural bir ifade ağacı olarak temsil edilir. Aynı ağaç, her kaydın kendi değişken değerleriyle yeniden değerlendirilir.
+A Python rule engine that parses prefix expressions into reusable expression trees and evaluates each rule against every input record. It demonstrates recursive evaluation, encapsulation, inheritance, polymorphism, dynamic dispatch, and the Composite design pattern.
 
-## Çalıştırma
+## Requirements
 
-Proje yalnızca Python standart kütüphanesini kullanır. Python 3.14.3 ile test edildi. Proje klasöründe ilk komut örnek girdiyi, sonraki iki komut özel girdileri çalıştırır. Son komut otomatik testleri başlatır.
+- Python 3.14.3 (tested version)
+- Python standard library only; no additional packages are required.
+
+## Running the project
+
+Open a terminal in the project folder.
 
 ```bash
 python main.py
-python main.py tests/nested_and_short_circuit.txt
-python main.py tests/errors_and_recovery.txt
-python -m unittest discover -s tests -v
+python main.py input1.txt
+python main.py input2.txt
 ```
 
-Hata senaryosunda program altı bozuk satırı bildirir, geçerli kayıtları değerlendirir ve çıkış kodu 1 ile tamamlanır.
+The first command uses the instructor-provided `input.txt` by default. The other two commands use the custom e-commerce and robotics input files. You can also pass the path to another input file.
 
-**Son teslim** · 27 Aralık 2026. [Proje yönergesi](COM2043_Project2.pdf)
+## Project structure
 
-## Girdi biçimi
+| File | Responsibility |
+| --- | --- |
+| `main.py` | Command-line interface, evaluation loop, and output summary |
+| `expressions.py` | Abstract expression class and concrete expression subclasses |
+| `context.py` | Record-specific variable bindings, type checks, and engine errors |
+| `parser.py` | Converts prefix expressions into expression trees |
+| `loader.py` | Reads input sections, builds rules and contexts, and reports malformed lines |
+| `rules.py` | Rule validation, evaluation, and decision results |
+| `input.txt` | Instructor-provided student evaluation example |
+| `input1.txt` | Custom e-commerce test |
+| `input2.txt` | Custom robotics telemetry test |
+| `tests/` | Automated unit tests, additional input fixtures, and expected sample output |
+| `Design_Report.pdf` | UML diagram, design decisions, error handling, test results, and division of work |
 
-[`input.txt`](input.txt) iki bölümden oluşur. `[RULES]` bölümünde her satır `KURAL_ADI | PREFIX_İFADE` biçimindedir. Prefix gösterimde operatör, işlenenlerden önce gelir. `[RECORDS]` bölümündeki her satır `KAYIT_ID | anahtar=değer, anahtar=değer, ...` biçimindedir. `#` ile başlayan satırlar açıklama satırıdır.
+## Input format
+
+An input file has two sections.
+
+- `[RULES]`: Each line follows `RULE_NAME | PREFIX_EXPRESSION`. An optional third field specifies an action label: `RULE_NAME | PREFIX_EXPRESSION | ACTION`.
+- `[RECORDS]`: Each line follows `RECORD_ID | key=value, key=value, ...`.
+
+Prefix notation places an operator before its operands. Values can be integers, floating-point numbers, or booleans (`true` and `false`, case-insensitive). Lines starting with `#` are comments. The loader also supports the optional leading `Plaintext` header in the instructor's sample and record lines continued after a trailing comma.
+
+Example:
 
 ```text
 [RULES]
@@ -29,26 +54,55 @@ SCHOLARSHIP | AND ( >= gpa 3.50 ) ( >= credits 60 )
 STU-01 | gpa=3.65, credits=72
 ```
 
-Bu örnekte öğrencinin not ortalaması en az 3.50 ve kredi sayısı en az 60 olduğu için sonuç `SCHOLARSHIP -> TRUE` olur. Eşik değerlerini değiştirmek veya yeni bir kural eklemek için `[RULES]` bölümünü düzenleyebilirsin.
+This record satisfies both conditions, so the engine reports `SCHOLARSHIP -> TRUE`.
 
-Okuyucu ilk satırdaki `Plaintext` ifadesini atlar ve virgülle biten kayıtların devam satırlarını birleştirir. Örnek dosya doğrudan çalışır.
+## Object-oriented design
 
-## Tasarım
+The abstract `Expr` class provides the common interface `evaluate(context)`, `validate()`, and `to_string()`. It has 11 concrete subclasses:
 
-| Bileşen | Görevi |
-| --- | --- |
-| `Expr` | Soyut temel sınıf. `evaluate(context)` ifadeyi hesaplar, `validate()` yapıyı ve türleri denetler, `to_string()` ifadeyi okunabilir infix biçiminde gösterir. |
-| Yaprak ifadeler | `NumberLiteral` ve `BoolLiteral` sabit değerleri, `VariableExpr` ise kayıttan okunacak bir değişkeni temsil eder. |
-| Aritmetik ifadeler | `AddExpr`, `SubExpr`, `MulExpr` ve `DivExpr` iki sayısal alt ifadeyi değerlendirir. |
-| Karşılaştırma ve mantıksal ifadeler | `CompareExpr` sayısal değerleri `==`, `!=`, `<`, `<=`, `>` ve `>=` ile karşılaştırır. `AndExpr`, `OrExpr` ve `NotExpr` mantıksal değerlerle çalışır. |
-| `Context` | Tek bir kaydın değişkenlerini kapsüller. Değişkenlere `set(name, value)`, `get(name)` ve `has(name)` üzerinden erişilir. |
-| `Rule` | Kural adını, ifade ağacını ve karar etiketini tutar. |
-| Dosya okuyucu ve ana program | Girdiyi ayrıştırır, kuralları tüm kayıtlara uygular ve sonuçları özetler. |
+| Category | Classes | Supported operations |
+| --- | --- | --- |
+| Leaf expressions | `NumberLiteral`, `BoolLiteral`, `VariableExpr` | Constants and variable lookup |
+| Arithmetic | `AddExpr`, `SubExpr`, `MulExpr`, `DivExpr` | `+`, `-`, `*`, `/` |
+| Comparison | `CompareExpr` | `==`, `!=`, `<`, `<=`, `>`, `>=` |
+| Logical | `AndExpr`, `OrExpr`, `NotExpr` | `AND`, `OR`, `NOT` |
 
-Composite tasarımında bir işlemin alt ifadeleri de `Expr` nesneleridir. Bir düğüm alt ifadelerin `evaluate(context)` metodunu özyinelemeli olarak çağırır. Çalışacak metot, düğümün gerçek sınıfına göre polimorfik olarak seçilir.
+In the Composite pattern, child expressions are also `Expr` objects. Evaluation recursively calls their methods, and Python selects the correct implementation through dynamic dispatch. `BinaryExpr` shares validation and infix rendering among binary expressions, while `ArithmeticExpr` shares numeric evaluation.
 
-`AND` işleminin sol tarafı `FALSE` ise, `OR` işleminin sol tarafı `TRUE` ise sağ taraf atlanır. Bu davranışa *short-circuit evaluation* denir. Tanımsız değişkenler, sıfıra bölme, tür uyuşmazlıkları ve bozuk girdi satırları programı durdurmadan raporlanır.
+The `Context` class encapsulates each record's bindings through `set(name, value)`, `get(name)`, and `has(name)`. A `Rule` holds a name, an expression tree, and an action label. A successful rule produces a decision with that action. The same rule tree is reused with a separate context for each record.
 
-## Beklenen çıktı
+## Validation and error handling
 
-Program, yüklenen kuralları infix biçiminde gösterir. Ardından her kayıt için kural sonuçlarını `TRUE`, `FALSE` veya `ERROR` olarak yazdırır. Yönergedeki dört kayıt ve dört kural için 16 değerlendirme beklenir. Özet **7 TRUE, 6 FALSE ve 3 ERROR** sonucudur. Örneğin `STU-03` kaydında `completed_tasks=0` olduğu için `SAFE_RATIO` sıfıra bölme hatası verir.
+Known structural and type errors are detected when rules are loaded. Record-dependent errors are checked during evaluation. Rules must produce boolean results.
+
+- Undefined variables, division by zero, and runtime type mismatches are reported for the affected rule and record.
+- Malformed input lines and invalid rules produce line-numbered diagnostics. Loading continues with valid rules and records.
+- `AND` skips its right operand when its left operand is false. `OR` skips its right operand when its left operand is true.
+
+The program returns exit code 0 for a valid input structure, 1 when loading reports input diagnostics, and 2 when the input file cannot be read. Individual rule evaluation errors appear in the summary and do not by themselves change the exit code.
+
+## Tests and expected results
+
+Run the additional fixtures and the automated unit tests:
+
+```bash
+python main.py tests/nested_and_short_circuit.txt
+python main.py tests/errors_and_recovery.txt
+python -m unittest discover -s tests -v
+```
+
+| Input file | Records | Checks | Passed | Failed | Errors |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `input.txt` | 4 | 16 | 7 | 6 | 3 |
+| `input1.txt` | 4 | 16 | 8 | 7 | 1 |
+| `input2.txt` | 4 | 16 | 8 | 6 | 2 |
+| `tests/nested_and_short_circuit.txt` | 3 | 9 | 5 | 4 | 0 |
+| `tests/errors_and_recovery.txt` | 4 | 12 | 7 | 1 | 4 |
+
+The engine prints the loaded rules in infix notation, followed by each record's rule results (`TRUE`, `FALSE`, or `ERROR`) and a summary. Numeric computed results are displayed to two decimal places where applicable.
+
+A failed rule means its condition evaluated to false. The error counts in the table are intentional test cases. The malformed-input fixture reports six loading diagnostics and exits with code 1.
+
+All 15 automated unit tests pass. They cover expression evaluation, short-circuit behavior, type checking, context isolation, malformed-input recovery, sample output matching, and command-line exit codes.
+
+For further details, see [Design_Report.pdf](Design_Report.pdf).
